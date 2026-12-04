@@ -14,6 +14,15 @@ export const server=http.createServer(async(req,res)=>{
  try{
   if(req.headers.host!==`127.0.0.1:${port}`&&req.headers.host!==`localhost:${port}`)return send(403,{error:'Недопустимый Host.'});
   const url=new URL(req.url,'http://127.0.0.1:'+port);
+  if(req.method==='GET'&&/^\/csp-lab\/(?:index\.html|strict\.html|weak\.html|lab\.js|case\.js|lab\.css)?$/.test(url.pathname)){
+   const path=url.pathname==='/csp-lab/'?'public/csp-lab/index.html':'public'+url.pathname;
+   const type=path.endsWith('.js')?'text/javascript; charset=utf-8':path.endsWith('.css')?'text/css; charset=utf-8':'text/html; charset=utf-8';
+   // Each fixed test document sets its own CSP. The main app policy stays intact.
+   res.removeHeader('Content-Security-Policy');
+   res.setHeader('Referrer-Policy','no-referrer');
+   res.writeHead(200,{'Content-Type':type});
+   return res.end(await readFile(new URL(path,import.meta.url)));
+  }
   if(req.method==='GET'&&url.pathname==='/demo'){
    const policy=url.searchParams.get('policy')||"default-src 'self'; script-src 'self'; img-src 'none'";
    if(policy.length>10000)throw Error('Политика слишком длинная.');

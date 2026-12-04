@@ -36,7 +36,9 @@ export function analyze(raw, mode = 'enforce') {
   if ((effective('style-src')??[]).includes("'unsafe-inline'")) add('low','Разрешены встроенные стили','Это ослабляет ограничения CSS, но не означает разрешение JavaScript.','При возможности используйте отдельные CSS-файлы, nonce или хеши.');
   for (const [name, values] of Object.entries(directives)) for (const v of values) {
     if (v.startsWith("'nonce-") && v.endsWith("'")) {
-      const bytes = Buffer.from(v.slice(7,-1),'base64').length;
+      let bytes;
+      try { bytes = atob(v.slice(7,-1).replace(/-/g,'+').replace(/_/g,'/')).length; }
+      catch { add('medium','Некорректный nonce в '+name,'Значение не удалось декодировать как Base64.','Используйте корректный случайный nonce в формате Base64.'); continue; }
       if (bytes < 16) add('medium','Короткий nonce в '+name,'Значение содержит менее 128 бит. По одному ответу нельзя проверить случайность или повторное использование.','Генерируйте криптографически случайный nonce минимум из 16 байт для каждого ответа.');
     }
   }
